@@ -398,6 +398,7 @@ func (m *Model) SaveLogicalDisksInfo(data *nats.AgentReport) error {
 			SetFilesystem(driveData.Filesystem).
 			SetRemainingSpaceInUnits(driveData.RemainingSpaceInUnits).
 			SetBitlockerStatus(driveData.BitLockerStatus).
+			SetIsRemovable(driveData.IsRemovable).
 			SetOwnerID(data.AgentID).
 			Exec(ctx); err != nil {
 			return tx.Rollback()
