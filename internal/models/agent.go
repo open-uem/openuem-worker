@@ -16,6 +16,7 @@ import (
 	"github.com/open-uem/ent/agent"
 	"github.com/open-uem/ent/antivirus"
 	"github.com/open-uem/ent/firewall"
+	"github.com/open-uem/ent/tpm"
 	"github.com/open-uem/ent/app"
 	"github.com/open-uem/ent/computer"
 	"github.com/open-uem/ent/logicaldisk"
@@ -275,6 +276,20 @@ func (m *Model) SaveFirewallInfo(data *nats.AgentReport) error {
 		SetIsActive(data.Firewall.IsActive).
 		SetOwnerID(data.AgentID).
 		OnConflictColumns(firewall.OwnerColumn).
+		UpdateNewValues().
+		Exec(context.Background())
+}
+
+func (m *Model) SaveTPMInfo(data *nats.AgentReport) error {
+	return m.Client.TPM.
+		Create().
+		SetIsPresent(data.TPM.IsPresent).
+		SetIsActivated(data.TPM.IsActivated).
+		SetIsEnabled(data.TPM.IsEnabled).
+		SetIsOwned(data.TPM.IsOwned).
+		SetVersion(data.TPM.Version).
+		SetOwnerID(data.AgentID).
+		OnConflictColumns(tpm.OwnerColumn).
 		UpdateNewValues().
 		Exec(context.Background())
 }
