@@ -15,6 +15,7 @@ import (
 	"github.com/open-uem/ent"
 	"github.com/open-uem/ent/agent"
 	"github.com/open-uem/ent/antivirus"
+	"github.com/open-uem/ent/firewall"
 	"github.com/open-uem/ent/app"
 	"github.com/open-uem/ent/computer"
 	"github.com/open-uem/ent/logicaldisk"
@@ -263,6 +264,17 @@ func (m *Model) SaveAntivirusInfo(data *nats.AgentReport) error {
 		SetIsUpdated(data.Antivirus.IsUpdated).
 		SetOwnerID(data.AgentID).
 		OnConflictColumns(antivirus.OwnerColumn).
+		UpdateNewValues().
+		Exec(context.Background())
+}
+
+func (m *Model) SaveFirewallInfo(data *nats.AgentReport) error {
+	return m.Client.Firewall.
+		Create().
+		SetName(data.Firewall.Name).
+		SetIsActive(data.Firewall.IsActive).
+		SetOwnerID(data.AgentID).
+		OnConflictColumns(firewall.OwnerColumn).
 		UpdateNewValues().
 		Exec(context.Background())
 }
