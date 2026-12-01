@@ -144,6 +144,14 @@ func (w *Worker) ReportReceivedHandler(msg *nats.Msg) {
 		log.Printf("[ERROR]: could not save antivirus info into database, reason: %v\n", err)
 	}
 
+	if err := w.Model.SaveFirewallInfo(&data); err != nil {
+		log.Printf("[ERROR]: could not save firewall info into database, reason: %v\n", err)
+	}
+
+	if err := w.Model.SaveTPMInfo(&data); err != nil {
+		log.Printf("[ERROR]: could not save TPM info into database, reason: %v\n", err)
+	}
+
 	if err := w.Model.SaveSystemUpdateInfo(&data); err != nil {
 		log.Printf("[ERROR]: could not save system updates info into database, reason: %v\n", err)
 	}
