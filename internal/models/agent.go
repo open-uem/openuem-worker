@@ -15,6 +15,7 @@ import (
 	"github.com/open-uem/ent"
 	"github.com/open-uem/ent/agent"
 	"github.com/open-uem/ent/antivirus"
+	"github.com/open-uem/ent/firewall"
 	"github.com/open-uem/ent/app"
 	"github.com/open-uem/ent/computer"
 	"github.com/open-uem/ent/logicaldisk"
@@ -267,6 +268,17 @@ func (m *Model) SaveAntivirusInfo(data *nats.AgentReport) error {
 		Exec(context.Background())
 }
 
+func (m *Model) SaveFirewallInfo(data *nats.AgentReport) error {
+	return m.Client.Firewall.
+		Create().
+		SetName(data.Firewall.Name).
+		SetIsActive(data.Firewall.IsActive).
+		SetOwnerID(data.AgentID).
+		OnConflictColumns(firewall.OwnerColumn).
+		UpdateNewValues().
+		Exec(context.Background())
+}
+
 func (m *Model) SaveSystemUpdateInfo(data *nats.AgentReport) error {
 	return m.Client.SystemUpdate.
 		Create().
@@ -398,6 +410,7 @@ func (m *Model) SaveLogicalDisksInfo(data *nats.AgentReport) error {
 			SetFilesystem(driveData.Filesystem).
 			SetRemainingSpaceInUnits(driveData.RemainingSpaceInUnits).
 			SetBitlockerStatus(driveData.BitLockerStatus).
+			SetIsRemovable(driveData.IsRemovable).
 			SetOwnerID(data.AgentID).
 			Exec(ctx); err != nil {
 			return tx.Rollback()
