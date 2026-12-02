@@ -17,6 +17,8 @@ import (
 	"github.com/open-uem/ent/antivirus"
 	"github.com/open-uem/ent/app"
 	"github.com/open-uem/ent/computer"
+	"github.com/open-uem/ent/firewall"
+	"github.com/open-uem/ent/graphicscard"
 	"github.com/open-uem/ent/logicaldisk"
 	"github.com/open-uem/ent/memoryslot"
 	"github.com/open-uem/ent/monitor"
@@ -31,6 +33,7 @@ import (
 	"github.com/open-uem/ent/site"
 	"github.com/open-uem/ent/systemupdate"
 	"github.com/open-uem/ent/tenant"
+	"github.com/open-uem/ent/tpm"
 	"github.com/open-uem/ent/update"
 	"github.com/open-uem/nats"
 	"github.com/open-uem/utils"
@@ -267,6 +270,31 @@ func (m *Model) SaveAntivirusInfo(data *nats.AgentReport) error {
 		Exec(context.Background())
 }
 
+func (m *Model) SaveFirewallInfo(data *nats.AgentReport) error {
+	return m.Client.Firewall.
+		Create().
+		SetName(data.Firewall.Name).
+		SetIsActive(data.Firewall.IsActive).
+		SetOwnerID(data.AgentID).
+		OnConflictColumns(firewall.OwnerColumn).
+		UpdateNewValues().
+		Exec(context.Background())
+}
+
+func (m *Model) SaveTPMInfo(data *nats.AgentReport) error {
+	return m.Client.TPM.
+		Create().
+		SetIsPresent(data.TPM.IsPresent).
+		SetIsActivated(data.TPM.IsActivated).
+		SetIsEnabled(data.TPM.IsEnabled).
+		SetIsOwned(data.TPM.IsOwned).
+		SetVersion(data.TPM.Version).
+		SetOwnerID(data.AgentID).
+		OnConflictColumns(tpm.OwnerColumn).
+		UpdateNewValues().
+		Exec(context.Background())
+}
+
 func (m *Model) SaveSystemUpdateInfo(data *nats.AgentReport) error {
 	return m.Client.SystemUpdate.
 		Create().
@@ -341,6 +369,36 @@ func (m *Model) SaveMonitorsInfo(data *nats.AgentReport) error {
 	return tx.Commit()
 }
 
+func (m *Model) SaveGraphicsCardsInfo(data *nats.AgentReport) error {
+	ctx := context.Background()
+
+	tx, err := m.Client.Tx(ctx)
+	if err != nil {
+		return err
+	}
+
+	_, err = tx.GraphicsCard.Delete().Where(graphicscard.HasOwnerWith(agent.ID(data.AgentID))).Exec(ctx)
+	if err != nil {
+		log.Printf("could not delete previous graphics cards information: %v", err)
+		return tx.Rollback()
+	}
+
+	for _, gpuData := range data.GraphicsCards {
+		if err := tx.GraphicsCard.
+			Create().
+			SetModel(gpuData.Model).
+			SetVendor(gpuData.Vendor).
+			SetMemory(gpuData.Memory).
+			SetDriverVersion(gpuData.DriverVersion).
+			SetOwnerID(data.AgentID).
+			Exec(ctx); err != nil {
+			return tx.Rollback()
+		}
+	}
+
+	return tx.Commit()
+}
+
 func (m *Model) SaveMemorySlotsInfo(data *nats.AgentReport) error {
 	ctx := context.Background()
 
@@ -398,6 +456,7 @@ func (m *Model) SaveLogicalDisksInfo(data *nats.AgentReport) error {
 			SetFilesystem(driveData.Filesystem).
 			SetRemainingSpaceInUnits(driveData.RemainingSpaceInUnits).
 			SetBitlockerStatus(driveData.BitLockerStatus).
+			SetIsRemovable(driveData.IsRemovable).
 			SetOwnerID(data.AgentID).
 			Exec(ctx); err != nil {
 			return tx.Rollback()
