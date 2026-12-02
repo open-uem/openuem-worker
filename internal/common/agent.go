@@ -164,6 +164,10 @@ func (w *Worker) ReportReceivedHandler(msg *nats.Msg) {
 		log.Printf("[ERROR]: could not save monitors info into database, reason: %v\n", err)
 	}
 
+	if err := w.Model.SaveGraphicsCardsInfo(&data); err != nil {
+		log.Printf("[ERROR]: could not save graphics cards info into database, reason: %v\n", err)
+	}
+
 	if err := w.Model.SaveMemorySlotsInfo(&data); err != nil {
 		log.Printf("[ERROR]: could not save memory slots info into database, reason: %v\n", err)
 	}

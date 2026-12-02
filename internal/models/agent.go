@@ -15,10 +15,10 @@ import (
 	"github.com/open-uem/ent"
 	"github.com/open-uem/ent/agent"
 	"github.com/open-uem/ent/antivirus"
-	"github.com/open-uem/ent/firewall"
-	"github.com/open-uem/ent/tpm"
 	"github.com/open-uem/ent/app"
 	"github.com/open-uem/ent/computer"
+	"github.com/open-uem/ent/firewall"
+	"github.com/open-uem/ent/graphicscard"
 	"github.com/open-uem/ent/logicaldisk"
 	"github.com/open-uem/ent/memoryslot"
 	"github.com/open-uem/ent/monitor"
@@ -33,6 +33,7 @@ import (
 	"github.com/open-uem/ent/site"
 	"github.com/open-uem/ent/systemupdate"
 	"github.com/open-uem/ent/tenant"
+	"github.com/open-uem/ent/tpm"
 	"github.com/open-uem/ent/update"
 	"github.com/open-uem/nats"
 	"github.com/open-uem/utils"
@@ -360,6 +361,36 @@ func (m *Model) SaveMonitorsInfo(data *nats.AgentReport) error {
 			SetOwnerID(data.AgentID).
 			SetWeekOfManufacture(monitorData.WeekOfManufacture).
 			SetYearOfManufacture(monitorData.YearOfManufacture).
+			Exec(ctx); err != nil {
+			return tx.Rollback()
+		}
+	}
+
+	return tx.Commit()
+}
+
+func (m *Model) SaveGraphicsCardsInfo(data *nats.AgentReport) error {
+	ctx := context.Background()
+
+	tx, err := m.Client.Tx(ctx)
+	if err != nil {
+		return err
+	}
+
+	_, err = tx.GraphicsCard.Delete().Where(graphicscard.HasOwnerWith(agent.ID(data.AgentID))).Exec(ctx)
+	if err != nil {
+		log.Printf("could not delete previous graphics cards information: %v", err)
+		return tx.Rollback()
+	}
+
+	for _, gpuData := range data.GraphicsCards {
+		if err := tx.GraphicsCard.
+			Create().
+			SetModel(gpuData.Model).
+			SetVendor(gpuData.Vendor).
+			SetMemory(gpuData.Memory).
+			SetDriverVersion(gpuData.DriverVersion).
+			SetOwnerID(data.AgentID).
 			Exec(ctx); err != nil {
 			return tx.Rollback()
 		}
