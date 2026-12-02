@@ -17,6 +17,7 @@ import (
 	"github.com/open-uem/ent/antivirus"
 	"github.com/open-uem/ent/app"
 	"github.com/open-uem/ent/computer"
+	"github.com/open-uem/ent/loggedonuser"
 	"github.com/open-uem/ent/logicaldisk"
 	"github.com/open-uem/ent/memoryslot"
 	"github.com/open-uem/ent/monitor"
@@ -333,6 +334,35 @@ func (m *Model) SaveMonitorsInfo(data *nats.AgentReport) error {
 			SetOwnerID(data.AgentID).
 			SetWeekOfManufacture(monitorData.WeekOfManufacture).
 			SetYearOfManufacture(monitorData.YearOfManufacture).
+			Exec(ctx); err != nil {
+			return tx.Rollback()
+		}
+	}
+
+	return tx.Commit()
+}
+
+func (m *Model) SaveLoggedOnUsersInfo(data *nats.AgentReport) error {
+	ctx := context.Background()
+
+	tx, err := m.Client.Tx(ctx)
+	if err != nil {
+		return err
+	}
+
+	for _, userData := range data.LoggedOnUsers {
+		name := strings.TrimSpace(userData.Name)
+		if name == "" || userData.LastLogon.IsZero() {
+			continue
+		}
+
+		if err := tx.LoggedOnUser.
+			Create().
+			SetName(name).
+			SetLastLogon(userData.LastLogon).
+			SetOwnerID(data.AgentID).
+			OnConflictColumns(loggedonuser.FieldName, loggedonuser.OwnerColumn).
+			UpdateNewValues().
 			Exec(ctx); err != nil {
 			return tx.Rollback()
 		}

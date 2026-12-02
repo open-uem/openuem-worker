@@ -52,3 +52,5 @@ require (
 	golang.org/x/text v0.34.0 // indirect
 	golang.org/x/tools v0.42.0 // indirect
 )
+
+replace github.com/open-uem/ent => github.com/Devority/ent v0.0.0-20261202203456-713c63ff5015
