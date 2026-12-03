@@ -585,6 +585,8 @@ func (m *Model) SavePendingUpdatesInfo(data *nats.AgentReport) error {
 			SetTitle(pendingUpdateData.Title).
 			SetKBArticleIds(pendingUpdateData.KBArticleIDs).
 			SetIsDownloaded(pendingUpdateData.IsDownloaded).
+			SetUpdateID(pendingUpdateData.UpdateID).
+			SetRevisionNumber(pendingUpdateData.RevisionNumber).
 			SetOwnerID(data.AgentID).
 			Exec(ctx); err != nil {
 			return tx.Rollback()
