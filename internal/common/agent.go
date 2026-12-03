@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/nats-io/nats.go"
 	"github.com/open-uem/ent"
@@ -36,6 +37,13 @@ func (w *Worker) SubscribeToAgentWorkerQueues() error {
 		return err
 	}
 	log.Printf("[INFO]: subscribed to message deployresult")
+
+	_, err = w.NATSConnection.QueueSubscribe("wuinstallresult", "openuem-agents", w.WUInstallResultReceivedHandler)
+	if err != nil {
+		log.Printf("[ERROR]: could not subscribe to wuinstallresult NATS message, reason: %v", err)
+		return err
+	}
+	log.Printf("[INFO]: subscribed to message wuinstallresult")
 
 	_, err = w.NATSConnection.QueueSubscribe("ping.agentworker", "openuem-agents", w.PingHandler)
 	if err != nil {
@@ -216,6 +224,27 @@ func (w *Worker) DeployResultReceivedHandler(msg *nats.Msg) {
 	if err := msg.Respond([]byte("")); err != nil {
 		log.Printf("[ERROR]: could not respond to deploy message, reason: %v\n", err)
 	}
+}
+
+// WUInstallResultReceivedHandler persists the results of a remote Windows
+// Update installation reported by an agent.
+func (w *Worker) WUInstallResultReceivedHandler(msg *nats.Msg) {
+	data := openuem_nats.WindowsUpdateInstallReport{}
+
+	if err := json.Unmarshal(msg.Data, &data); err != nil {
+		log.Printf("[ERROR]: could not unmarshal Windows Update install report, reason: %v\n", err)
+		return
+	}
+
+	if data.When.IsZero() {
+		data.When = time.Now()
+	}
+
+	if err := w.Model.SaveWindowsUpdateInstallInfo(&data); err != nil {
+		log.Printf("[ERROR]: could not save Windows Update install info into database, reason: %v\n", err)
+	}
+
+	log.Printf("[INFO]: Windows Update install report received from agent %s, %d result(s), reboot required: %v", data.AgentID, len(data.Results), data.RebootRequired)
 }
 
 func (w *Worker) ApplyWindowsEndpointProfiles(msg *nats.Msg) {
