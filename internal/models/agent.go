@@ -274,6 +274,7 @@ func (m *Model) SaveSystemUpdateInfo(data *nats.AgentReport) error {
 		SetLastInstall(data.SystemUpdate.LastInstall).
 		SetLastSearch(data.SystemUpdate.LastSearch).
 		SetPendingUpdates(data.SystemUpdate.PendingUpdates).
+		SetRebootRequired(data.SystemUpdate.RebootRequired).
 		SetOwnerID(data.AgentID).
 		OnConflictColumns(systemupdate.OwnerColumn).
 		UpdateNewValues().
